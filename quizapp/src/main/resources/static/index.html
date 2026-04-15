@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Quiz App</title>
+    <style>
+        body {
+            font-family: Arial;
+            background: linear-gradient(to right, #4facfe, #00f2fe);
+            text-align: center;
+            color: #333;
+        }
+
+        h1 {
+            color: white;
+        }
+
+        .card {
+            background: white;
+            padding: 20px;
+            margin: 20px auto;
+            width: 60%;
+            border-radius: 10px;
+            box-shadow: 0 0 10px gray;
+        }
+
+        button {
+            padding: 10px 20px;
+            background: #4facfe;
+            border: none;
+            color: white;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #007bff;
+        }
+
+        .result {
+            font-weight: bold;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+
+<h1>🌟 Quiz Application 🌟</h1>
+
+<button onclick="startQuiz()">Start Quiz</button>
+
+<div id="quiz"></div>
+
+<script>
+let score = 0;
+
+function startQuiz() {
+    score = 0;
+    fetch('/questions')
+        .then(res => res.json())
+        .then(data => {
+            let html = "";
+            data.forEach(q => {
+                html += `<div class="card">
+                    <h3>${q.question}</h3>`;
+
+                q.options.forEach((opt, i) => {
+                    html += `
+                    <input type="radio" name="q${q.id}" value="${i}">
+                    ${opt}<br>`;
+                });
+
+                html += `<button onclick="check(${q.id})">Submit</button>
+                         <div id="result${q.id}" class="result"></div>
+                         </div>`;
+            });
+
+            html += `<h2 id="finalScore"></h2>`;
+            document.getElementById("quiz").innerHTML = html;
+        });
+}
+
+function check(id) {
+    let selected = document.querySelector(`input[name="q${id}"]:checked`);
+    if (!selected) {
+        alert("Please select an answer!");
+        return;
+    }
+
+    fetch(`/check?id=${id}&ans=${selected.value}`, {
+        method: "POST"
+    })
+    .then(res => res.json())
+    .then(data => {
+        let resultDiv = document.getElementById("result" + id);
+
+        if (data.correct) {
+            resultDiv.innerHTML = "✅ Correct";
+            resultDiv.style.color = "green";
+            score++;
+        } else {
+            resultDiv.innerHTML = "❌ Wrong (Correct: " + data.correctAnswer + ")";
+            resultDiv.style.color = "red";
+        }
+
+        document.getElementById("finalScore").innerHTML =
+            "Score: " + score;
+    });
+}
+</script>
+
+</body>
+</html>
